@@ -11,7 +11,7 @@ st.title("Chatbot with LangGraph")
 if "messages" not in st.session_state:
     st.session_state["messages"] = []
 
-# Define Config with thread_id for memory
+
 
 config = {"configurable": {"thread_id": "thread1"}}
 
@@ -38,10 +38,10 @@ if user_input:
         config=config
     )
 
-    # Extract AI response
+    
     ai_message = response["messages"][-1].text
 
-    # Display and Store AI Response
+
     with st.chat_message("assistant"):
         st.write(ai_message)
     st.session_state["messages"].append({"role": "assistant", "content": ai_message})
