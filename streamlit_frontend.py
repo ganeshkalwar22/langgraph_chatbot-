@@ -15,7 +15,7 @@ if "messages" not in st.session_state:
 
 config = {"configurable": {"thread_id": "thread1"}}
 
-# Display conversation history from session state
+
 
 for message in st.session_state["messages"]:
     with st.chat_message(message["role"]):
@@ -26,7 +26,7 @@ user_input = st.chat_input("Type here...")
 
 
 if user_input:
-    # Display and Store User Message
+    
     with st.chat_message("user"):
         st.write(user_input)
         st.session_state["messages"].append({"role": "user", "content": user_input})
