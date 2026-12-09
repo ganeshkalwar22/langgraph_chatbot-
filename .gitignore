@@ -1,9 +1,6 @@
-# Database files
-*.db
-*.sqlite
-*.sqlite3
-
-# Python environment
 env/
 venv/
 __pycache__/
+.env
+.ipynb_checkpoints/.env
+*.db
