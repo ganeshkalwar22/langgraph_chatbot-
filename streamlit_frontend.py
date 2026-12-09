@@ -1,43 +1,94 @@
 
 import streamlit as st
-from langchain_core.messages import HumanMessage
-from backend import chatbot_graph
+from langchain_core.messages import HumanMessage,AIMessage
+from backend import chatbot_graph,retrive_all_thread
+import uuid
+from utility_function import generate_thread,reset_chat,add_thread,load_conversation
+
+
+
 
 st.title("Chatbot with LangGraph")
 
-if "messages" not in st.session_state:
-    st.session_state["messages"] = []
 
-config = {"configurable": {"thread_id": "thread1"}}
 
-for message in st.session_state["messages"]:
+#--- session function -------
+
+
+if "message" not in st.session_state:
+    st.session_state["message"] = []
+
+if "thread" not in st.session_state:
+    st.session_state["thread"]=generate_thread()
+
+
+if "chat_thread" not in st.session_state:
+    st.session_state["chat_thread"]=retrive_all_thread()
+
+
+add_thread(st.session_state["thread"])
+
+#---- side bar--------
+
+st.sidebar.title("langraph chatbot")
+
+st.sidebar.header("My conversation")
+
+if st.sidebar.button('New Chat'):
+    reset_chat()
+
+for thread in st.session_state["chat_thread"][::-1]:
+    if st.sidebar.button(str(thread)):
+        st.session_state["thread"]=thread
+        message=load_conversation(thread)
+        temp_message=[]
+
+        for msg in message:
+            if isinstance(msg,HumanMessage):
+                role ="user"
+            else:
+                role="assistant"
+            temp_message.append({"role":role,"content":msg.text})
+        st.session_state["message"]=temp_message
+
+
+#--------- main UI ---------
+
+
+for message in st.session_state["message"]:
     with st.chat_message(message["role"]):
         st.write(message["content"])
 
 user_input = st.chat_input("Type here...")
 
+
+
 if user_input:
 
-    with st.chat_message("user"):
-        st.write(user_input)
-
-    st.session_state["messages"].append({
+    st.session_state["message"].append({
         "role": "user",
         "content": user_input
     })
 
-    with st.chat_message("assistant"):
+    with st.chat_message("user"):
+        st.text(user_input)
 
-        ai_message = st.write_stream(
-            message_chunk.content
+
+    CONFIG = {'configurable': {'thread_id': st.session_state['thread']}}
+
+
+
+    with st.chat_message("assistant"):
+        def ai_only_stream():
             for message_chunk, metadata in chatbot_graph.stream(
                 {"messages": [HumanMessage(content=user_input)]},
-                config=config,
+                config=CONFIG,
                 stream_mode="messages"
-            )
-        )
+            ):
+                if isinstance(message_chunk, AIMessage):
+                    # yield only assistant tokens
+                    yield message_chunk.text
 
-    st.session_state["messages"].append({
-        "role": "assistant",
-        "content": ai_message
-    })
+        ai_message = st.write_stream(ai_only_stream())
+
+    st.session_state['message'].append({'role': 'assistant', 'content': ai_message})
